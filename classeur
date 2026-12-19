@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Classeur</title>
+<style>
+:root{--bg:#14121c;--ink:#efeaf6;--mut:#9a93ab;--bind:#2a1f3d;--bind2:#1d1530;--page:#221c30;--pocket:#2d2640;--line:#ffffff14;
+ --t0:#ff4d6d;--t1:#ffb020;--t2:#b26bff;--t3:#3b8bff;--t4:#38c172;--t5:#9aa5b1;--tx:#5d566d}
+*{box-sizing:border-box}
+html{background:#14121c}
+body{margin:0;min-height:100vh;background-color:var(--bg);background:radial-gradient(1200px 600px at 50% -10%,#2b2140 0,var(--bg) 60%) fixed;color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:14px}
+h1{font-size:26px;margin:0;letter-spacing:.5px}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mut);letter-spacing:0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-left:auto}
+select,input,button{font:inherit;color:inherit}
+select,input[type=search]{background:#ffffff0d;border:1px solid #ffffff26;border-radius:10px;padding:8px 10px}
+select option{background:#221c30}
+input[type=search]{width:170px}
+.seg{display:inline-flex;background:#ffffff0d;border:1px solid #ffffff26;border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;padding:8px 12px;cursor:pointer;color:var(--mut)}
+.seg button.on{background:#ffffff1f;color:var(--ink);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff22;background:#ffffff0a;border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip b{font-weight:600}
+.chip.off{opacity:.35}
+.note{color:var(--mut);font-size:13px;margin:-6px 0 12px}
+/* classeur */
+.binder{position:relative;background:linear-gradient(135deg,var(--bind),var(--bind2));border-radius:18px;padding:18px 18px 14px 34px;
+ box-shadow:0 20px 50px #0008,inset 0 0 0 2px #ffffff10;outline:2px dashed #ffffff18;outline-offset:-9px}
+.rings{position:absolute;left:10px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:space-evenly}
+.rings span{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#eee,#888 60%,#444);box-shadow:0 2px 3px #0009}
+.tabs{position:absolute;right:-14px;top:24px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.tabs button{width:28px;height:44px;border:0;border-radius:0 8px 8px 0;background:var(--c);cursor:pointer;box-shadow:2px 2px 4px #0006;opacity:.85;
+ writing-mode:vertical-rl;font-size:10px;font-weight:700;color:#0009;padding:0}
+.tabs button.on{opacity:1;transform:translateX(5px)}
+.spread{display:grid;grid-template-columns:1fr 1fr;gap:22px;perspective:1600px}
+.page{background:var(--page);border-radius:10px;padding:14px;box-shadow:inset 0 0 0 1px var(--line);min-width:0;transform-origin:left center}
+.page.empty{opacity:.25}
+.phead{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin:0 2px 10px;min-height:18px}
+.phead b{color:var(--c);font-size:13px;letter-spacing:.4px;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pocket{aspect-ratio:3/4.15;border-radius:8px;background:var(--pocket);position:relative;box-shadow:inset 0 2px 6px #0007}
+.pocket::after{content:"";position:absolute;inset:0;border-radius:8px;pointer-events:none;background:linear-gradient(120deg,#ffffff1c 0,#ffffff00 35%,#ffffff00 65%,#ffffff12 100%)}
+.card{position:absolute;inset:5px;border:0;padding:0;border-radius:6px;cursor:pointer;background:var(--c);display:block;overflow:hidden;
+ box-shadow:0 3px 8px #000a;transition:transform .15s}
+.card:hover{transform:translateY(-3px) rotate(-1deg)}
+.card .art{position:absolute;inset:4px 4px 22px;border-radius:3px;overflow:hidden;background:#111}
+.card img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:11px;line-height:1.2;color:#ddd;
+ background:repeating-linear-gradient(45deg,#2a2438 0 8px,#241f31 8px 16px)}
+.card .pr{position:absolute;left:0;right:0;bottom:0;height:22px;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:13px;color:#120f19;white-space:nowrap;overflow:hidden}
+.card .pr small{font-weight:600;font-size:10px;opacity:.75}
+.card .eur{position:absolute;top:6px;right:6px;background:#000b;color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:3px}
+.card .sol{position:absolute;top:6px;left:6px;background:#000b;color:#ffd75e;font-size:10px;padding:0 4px;border-radius:3px}
+.t0 .card,.card.t0{background:linear-gradient(135deg,#ff4d6d,#ffb020,#3bd1ff,#b26bff,#ff4d6d);background-size:300% 300%;animation:holo 6s linear infinite}
+@keyframes holo{to{background-position:300% 0}}
+.card.miss{background:var(--tx)}
+.card.miss img{filter:grayscale(1) brightness(.55)}
+.card.miss .pr{color:#ddd;font-size:11px;font-weight:600}
+.card.miss .q{position:absolute;inset:4px 4px 22px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:#ffffffb0;text-shadow:0 2px 6px #000}
+.nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;color:var(--mut);font-size:13px}
+.nav button{background:#ffffff14;border:1px solid #ffffff26;border-radius:10px;width:44px;height:36px;cursor:pointer;font-size:18px}
+.nav button:disabled{opacity:.3;cursor:default}
+.turnN .page{animation:tn .35s ease}.turnP .page{animation:tp .35s ease}
+@keyframes tn{from{transform:rotateY(-35deg) translateX(30px);opacity:.2}}
+@keyframes tp{from{transform:rotateY(35deg) translateX(-30px);opacity:.2}}
+/* liste */
+.list{background:var(--page);border-radius:12px;overflow:auto;box-shadow:inset 0 0 0 1px var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:12px;position:sticky;top:0;background:#2a2338}
+td.n{text-align:right;white-space:nowrap}
+td img,td .th{width:30px;height:40px;object-fit:cover;border-radius:3px;display:block;background:#333}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;background:#ffffff14;color:var(--mut);white-space:nowrap}
+.tag.r{background:#ff4d6d26;color:#ff9db0}.tag.o{background:#ffb02026;color:#ffd27a}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+.more{text-align:center;padding:10px}
+.more button{background:#ffffff14;border:1px solid #ffffff26;border-radius:10px;padding:8px 14px;cursor:pointer}
+/* carte agrandie */
+.ov{position:fixed;inset:0;background:#07050cdd;display:flex;align-items:center;justify-content:center;z-index:20;padding:16px;perspective:1400px}
+.ov[hidden]{display:none}
+.big{width:min(300px,78vw);aspect-ratio:3/4.15;position:relative;transform-style:preserve-3d;transition:transform .6s;cursor:pointer}
+.big.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;background:var(--c);padding:8px;box-shadow:0 20px 60px #000}
+.face .art{position:absolute;inset:8px 8px 40px;border-radius:8px;overflow:hidden;background:#111}
+.face .art img{width:100%;height:100%;object-fit:cover}
+.face .pr{position:absolute;left:0;right:0;bottom:0;height:40px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#120f19}
+.back{transform:rotateY(180deg);background:#231d31;border:6px solid var(--c);padding:16px;overflow:auto;font-size:14px}
+.back h3{margin:0 0 4px;font-size:17px;line-height:1.25}
+.back .sub{color:var(--mut);font-size:12px;margin-bottom:10px}
+.back dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:10px 0}
+.back dt{color:var(--mut)}.back dd{margin:0;font-weight:700;text-align:right}
+.back a.btn{display:block;text-align:center;background:var(--c);color:#120f19;font-weight:700;border-radius:10px;padding:9px;text-decoration:none;margin-top:10px}
+.hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:var(--mut);font-size:13px}
+.x{position:fixed;top:14px;right:16px;background:#ffffff1a;border:0;border-radius:50%;width:40px;height:40px;font-size:20px;cursor:pointer;z-index:21}
+.load{padding:60px 0;text-align:center;color:var(--mut)}
+@media (max-width:760px){
+ .spread{grid-template-columns:1fr}.spread .page:nth-child(2){display:none}
+ .binder{padding:12px 12px 10px 26px}.rings{left:6px}.rings span{width:12px;height:12px}
+ .tabs{right:-10px}.tabs button{width:22px;height:38px;font-size:9px}
+ .grid{gap:7px}.card .pr{font-size:11.5px}.card .pr small{display:none}.card.miss .pr{font-size:9.5px}.tabs{right:-4px}.ctl{margin-left:0}input[type=search]{width:100%}
+ h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <h1>📒 Le Classeur<small id="sub">Les jaquettes rangées par valeur, comme des cartes</small></h1>
+ <div class="ctl">
+  <select id="cons" aria-label="Console"></select>
+  <div class="seg" id="mode"><button data-v="cote" class="on">Cotés</button><button data-v="manque">Sans cote</button></div>
+  <div class="seg" id="view"><button data-v="cartes" class="on">Cartes</button><button data-v="liste">Liste</button></div>
+  <div class="seg" id="by" hidden><button data-v="loose" class="on">Loose</button><button data-v="complet">Complet</button></div>
+  <input type="search" id="q" placeholder="Chercher un jeu…">
+ </div>
+</header>
+<div class="chips" id="chips"></div>
+<div class="note" id="note"></div>
+<div id="main"><div class="load">Chargement…</div></div>
+</div>
+<div class="ov" id="ov" hidden><button class="x" id="x" aria-label="Fermer">✕</button><div class="big" id="big"></div><div class="hint">Touche la carte pour la retourner</div></div>
+<script>
+const CART=new Set(["nes","snes","n64","gb","gbc","gba","md","sms","gg","ds","3ds"]);
+const TIERS=[{n:"Mythique",min:150,c:"var(--t0)",h:"#ff4d6d"},{n:"Légendaire",min:60,c:"var(--t1)",h:"#ffb020"},{n:"Épique",min:30,c:"var(--t2)",h:"#b26bff"},
+ {n:"Rare",min:15,c:"var(--t3)",h:"#3b8bff"},{n:"Peu commune",min:10,c:"var(--t4)",h:"#38c172"},{n:"Commune",min:0,c:"var(--t5)",h:"#9aa5b1"}];
+const tierOf=v=>TIERS.findIndex(t=>v>=t.min);
+const range=i=>i==0?"150 € et +":i==5?"moins de 10 €":`${TIERS[i].min} à ${TIERS[i-1].min} €`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur=v=>v==null?"—":(v>=100?Math.round(v):Math.round(v*10)/10).toLocaleString("fr-FR")+" €";
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const cov=(c,sz="cover_big")=>c?`https://images.igdb.com/igdb/image/upload/t_${sz}/${c}.jpg`:null;
+const S={key:null,mode:"cote",view:"cartes",by:"loose",q:"",off:new Set(),page:0,lim:200,cards:[],miss:[],missNote:""};
+function ph(el){const d=document.createElement("div");d.className="ph";d.textContent=el.dataset.t||"";el.replaceWith(d)}
+const isMob=()=>matchMedia("(max-width:760px)").matches;
+const PER=9;
+
+function zoneOk(ps){ps=[...ps].sort((a,b)=>a-b);for(let i=0;i+2<ps.length;i++)if(ps[i+2]<=1.5*ps[i])return true;return false}
+function parse(g,cart){
+ const L={};
+ for(const [k,e] of Object.entries(g.k||{})){
+  const p=k.split("|");if(p.length!=2||!e.last)continue;
+  let st=p[1];if(cart&&st=="incertain")st="loose";if(!cart&&st=="incertain")st="inc";
+  if(!["loose","complet","inc"].includes(st))continue;
+  const x=(L[p[0]]=L[p[0]]||{}),cur=x[st];
+  if(!cur||e.last<cur.v)x[st]={v:e.last,n:e.n||0,url:e.url,top:(e.top||[]).map(t=>t[0]),d:e.date};
+ }
+ let lang="FR",x=L.FR;
+ if(!x){const o=Object.keys(L).filter(l=>l!="FR");if(!o.length)return null;lang=o[0];x=L[lang]}
+ const lo=x.loose||null,co=x.complet||null,inc=x.inc||null;
+ if(!lo&&!co&&!inc)return null;
+ return {id:g.id,t:g.t,cover:g.cover,lang,lo,co,inc,r:(g.r||0)+(g.f||0)};
+}
+function valueOf(c,cart){
+ if(cart)return S.by=="complet"?(c.co||c.lo):(c.lo||c.co);
+ return c.co||c.inc||c.lo;
+}
+
+async function getJSON(u){const r=await fetch(u,{cache:"no-cache"});if(!r.ok)throw new Error(r.status);return r.json()}
+async function init(){
+ let cons=[];
+ try{cons=await getJSON("data/consoles.json")}catch(e){$("main").innerHTML='<div class="load">Impossible de lire la liste des consoles.</div>';return}
+ $("cons").innerHTML=cons.map(c=>`<option value="${esc(c.key)}">${esc(c.name)}</option>`).join("");
+ let k=location.hash.slice(1);
+ if(!cons.some(c=>c.key==k)){try{k=localStorage.getItem("classeur_c")}catch(e){} if(!cons.some(c=>c.key==k))k=cons[0].key}
+ $("cons").value=k;await load(k);
+}
+async function load(k){
+ S.key=k;S.page=0;S.lim=200;
+ try{localStorage.setItem("classeur_c",k)}catch(e){}
+ if(location.hash.slice(1)!=k)history.replaceState(null,"","#"+k);
+ const cart=CART.has(k);$("by").hidden=!cart;
+ $("main").innerHTML='<div class="load">Chargement…</div>';
+ let lt={games:[]};try{lt=await getJSON(`data/${k}/latest.json`)}catch(e){}
+ S.cards=lt.games.filter(g=>g.fs!==0).map(g=>parse(g,cart)).filter(Boolean);   // fs = 0 : hors liste PAL (import, non officiel…)
+ const priced=new Set(S.cards.map(c=>c.id));
+ S.miss=[];S.missNote="";
+ try{
+  const m=await getJSON(`data/${k}/missing.json`);
+  S.miss=m.games.map(g=>({id:g.id,t:g.t,pal:g.pal,cover:g.cover,m:g.m,n:g.n,r:g.f||0}));
+ }catch(e){
+  try{
+   const cat=await getJSON(`data/${k}/catalog.json`);
+   S.miss=(cat.games||[]).filter(g=>!priced.has(g.id)).map(g=>({id:g.id,t:g.t,cover:g.cover,m:"",n:0,r:(g.r||0)+(g.f||0)}));
+   S.missNote="Liste provisoire : elle sera plus juste (jeux physiques PAL seulement) après la prochaine collecte.";
+  }catch(e2){}
+ }
+ S.miss.sort((a,b)=>(a.m?1:0)-(b.m?1:0)||b.r-a.r||a.t.localeCompare(b.t));
+ render();
+}
+
+function filtered(){
+ const q=norm(S.q),cart=CART.has(S.key);
+ if(S.mode=="manque")return S.miss.filter(g=>!q||norm(g.t+" "+(g.pal||"")).includes(q));
+ return S.cards.map(c=>{const v=valueOf(c,cart);return {...c,val:v,tier:tierOf(v.v)}})
+  .filter(c=>!S.off.has(c.tier)&&(!q||norm(c.t).includes(q)))
+  .sort((a,b)=>a.tier-b.tier||b.val.v-a.val.v);
+}
+function pages(items){
+ const P=[];
+ if(S.mode=="manque"){for(let i=0;i<items.length;i+=PER)P.push({tier:-1,items:items.slice(i,i+PER)});return P}
+ for(let t=0;t<TIERS.length;t++){const it=items.filter(c=>c.tier==t);for(let i=0;i<it.length;i+=PER)P.push({tier:t,items:it.slice(i,i+PER)})}
+ return P;
+}
+function chips(){
+ if(S.mode=="manque"){
+  const a=S.miss.filter(g=>!g.m).length,b=S.miss.length-a,cart=CART.has(S.key);
+  $("chips").innerHTML=`<span class="chip" style="--c:#ff4d6d"><i></i><b>${a.toLocaleString("fr-FR")}</b> sans aucune annonce</span>`+
+   `<span class="chip" style="--c:#ffb020"><i></i><b>${b.toLocaleString("fr-FR")}</b> ${cart?"sans prix complet ou loose":"sans prix complet"}</span>`;
+  return;
+ }
+ const cart=CART.has(S.key),cnt=TIERS.map(()=>0);
+ S.cards.forEach(c=>cnt[tierOf(valueOf(c,cart).v)]++);
+ $("chips").innerHTML=TIERS.map((t,i)=>`<button class="chip${S.off.has(i)?" off":""}" data-t="${i}" style="--c:${t.h}"><i></i>${t.n} <b>${cnt[i].toLocaleString("fr-FR")}</b><span style="color:var(--mut)">· ${range(i)}</span></button>`).join("");
+}
+function cardHTML(c,idx){
+ if(S.mode=="manque"){
+  const img=cov(c.cover);
+  return `<div class="pocket"><button class="card miss" data-i="${idx}"><div class="art">${img?`<img loading="lazy" src="${img}" alt="" data-t="${esc(c.t)}" onerror="ph(this)">`:`<div class="ph">${esc(c.t)}</div>`}</div>
+   ${img?'<div class="q">?</div>':""}<div class="pr">${c.m?"manque : "+esc(c.m.replace("/"," + ")):"aucune annonce"}</div></button></div>`;
+ }
+ const img=cov(c.cover),T=TIERS[c.tier],cart=CART.has(S.key);
+ const lab=cart?(c.val===c.lo?"loose":"complet"):"";
+ const solid=c.lang=="FR"&&c.val.n>=3&&zoneOk(c.val.top);
+ return `<div class="pocket"><button class="card t${c.tier}" style="--c:${T.c}" data-i="${idx}" title="${esc(c.t)}"><div class="art">${img?`<img loading="lazy" src="${img}" alt="${esc(c.t)}" data-t="${esc(c.t)}" onerror="ph(this)">`:`<div class="ph">${esc(c.t)}</div>`}</div>
+  ${c.lang!="FR"?`<span class="eur">PAL ${esc(c.lang)}</span>`:""}${solid?`<span class="sol" title="Cote solide : 3 annonces dans la même zone de prix">★</span>`:""}
+  <div class="pr">${eur(c.val.v)}${lab?` <small>${lab}</small>`:""}</div></button></div>`;
+}
+let CUR=[];
+function render(dir){
+ chips();
+ const items=filtered();CUR=items;
+ $("note").textContent=S.mode=="manque"?(S.missNote||"Jeux physiques PAL encore sans cote : la collecte les cherche en priorité."):
+  (CART.has(S.key)?`Rangés par prix ${S.by=="loose"?"de la cartouche seule":"du jeu complet"} (cote française : moyenne des 3 annonces les moins chères, port compris). ★ = cote solide.`:
+  "Rangés par prix du jeu complet (cote française : moyenne des 3 annonces les moins chères, port compris). ★ = cote solide.");
+ if(!items.length){$("main").innerHTML=`<div class="load">${S.mode=="manque"?"Rien à afficher : tous les jeux ont une cote 🎉":"Aucun jeu à afficher."}</div>`;return}
+ if(S.view=="liste")return renderList(items);
+ const P=pages(items),step=isMob()?1:2;
+ S.page=Math.max(0,Math.min(S.page,P.length-1));S.page-=S.page%step;
+ const pg=i=>{const p=P[i];if(!p)return `<div class="page empty"></div>`;const T=p.tier>=0?TIERS[p.tier]:null;
+  const nums=i+1;return `<div class="page" style="--c:${T?T.h:"#9a93ab"}"><div class="phead"><b>${T?T.n:"Sans cote"}</b><span>${T?range(p.tier)+" · ":""}page ${nums}</span></div>
+  <div class="grid">${p.items.map((c,j)=>cardHTML(c,i*0+items.indexOf(c))).join("")}${"<div class='pocket'></div>".repeat(PER-p.items.length)}</div></div>`};
+ const first={};P.forEach((p,i)=>{if(!(p.tier in first))first[p.tier]=i});
+ const tabs=S.mode=="manque"?"":`<div class="tabs">${TIERS.map((t,i)=>i in first?`<button style="--c:${t.h}" class="${P[S.page]&&P[S.page].tier==i||P[S.page+1]&&P[S.page+1].tier==i?"on":""}" data-p="${first[i]}" title="${t.n} · ${range(i)}" aria-label="${t.n}"></button>`:"").join("")}</div>`;
+ $("main").innerHTML=`<div class="binder"><div class="rings">${"<span></span>".repeat(5)}</div>${tabs}
+  <div class="spread ${dir?"turn"+dir:""}">${pg(S.page)}${pg(S.page+1)}</div></div>
+  <div class="nav"><button id="pv" ${S.page==0?"disabled":""} aria-label="Page précédente">‹</button>
+  <span>pages ${S.page+1}${step==2&&P[S.page+1]?"–"+(S.page+2):""} / ${P.length} · ${items.length.toLocaleString("fr-FR")} jeux</span>
+  <button id="nx" ${S.page+step>=P.length?"disabled":""} aria-label="Page suivante">›</button></div>`;
+ $("pv").onclick=()=>turn(-1);$("nx").onclick=()=>turn(1);
+ const nextP=P[S.page+step];if(nextP)nextP.items.forEach(c=>{const u=cov(c.cover);if(u){const im=new Image();im.src=u}});
+}
+function turn(d){
+ const P=pages(CUR),step=isMob()?1:2,np=S.page+d*step;
+ if(np<0||np>=P.length)return;S.page=np;render(d>0?"N":"P");
+}
+function renderList(items){
+ const cart=CART.has(S.key),sh=items.slice(0,S.lim);
+ let h;
+ if(S.mode=="manque"){
+  h=`<table><tr><th></th><th>Jeu</th><th>Ce qui manque</th><th class=n>Essais</th></tr>`+sh.map(g=>`<tr><td>${g.cover?`<img loading="lazy" src="${cov(g.cover,"cover_small")}" alt="">`:`<span class="th"></span>`}</td>
+   <td>${esc(g.t)}${g.pal&&norm(g.pal)!=norm(g.t)?`<br><span style="color:var(--mut);font-size:12px">${esc(g.pal)}</span>`:""}</td>
+   <td>${g.m?`<span class="tag o">prix ${esc(g.m.replace("/"," et "))}</span>`:`<span class="tag r">aucune annonce</span>`}</td><td class=n>${g.m?"":g.n}</td></tr>`).join("")+`</table>`;
+ }else{
+  h=`<table><tr><th></th><th>Jeu</th>${cart?"<th class=n>Loose</th>":""}<th class=n>Complet</th><th class=n>Annonces</th></tr>`+sh.map(c=>`<tr><td>${c.cover?`<img loading="lazy" src="${cov(c.cover,"cover_small")}" alt="">`:`<span class="th"></span>`}</td>
+   <td><span class="dot" style="--c:${TIERS[c.tier].h}"></span>${esc(c.t)}${c.lang!="FR"?` <span class="tag">PAL ${esc(c.lang)}</span>`:""}</td>
+   ${cart?`<td class=n>${eur(c.lo&&c.lo.v)}</td>`:""}<td class=n>${eur((c.co||c.inc)&&(c.co||c.inc).v)}</td><td class=n>${c.val.n||""}</td></tr>`).join("")+`</table>`;
+ }
+ $("main").innerHTML=`<div class="list">${h}</div>${items.length>S.lim?`<div class="more"><button id="mo">Afficher plus (${(items.length-S.lim).toLocaleString("fr-FR")} restants)</button></div>`:""}`;
+ if($("mo"))$("mo").onclick=()=>{S.lim+=400;renderList(items)};
+}
+function openCard(c){
+ const cart=CART.has(S.key),img=cov(c.cover);
+ let back,front,col;
+ if(S.mode=="manque"){
+  col="#5d566d";
+  front=`<div class="face" style="--c:${col}"><div class="art">${img?`<img src="${img}" alt="" style="filter:grayscale(1)">`:`<div class="ph" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center">${esc(c.t)}</div>`}</div><div class="pr" style="color:#eee">${c.m?"manque : "+esc(c.m.replace("/"," + ")):"pas encore de cote"}</div></div>`;
+  back=`<div class="face back" style="--c:${col}"><h3>${esc(c.t)}</h3><div class="sub">${c.pal&&norm(c.pal)!=norm(c.t)?"Titre PAL : "+esc(c.pal):""}</div>
+   <p>${c.m?`Ce jeu a déjà été vu en vente, mais il manque encore le prix <b>${esc(c.m.replace("/"," et "))}</b>. La collecte le recherche chaque semaine.`:
+   `Aucune annonce trouvée pour l'instant${c.n?` (${c.n} recherche${c.n>1?"s":""})`:""}. La collecte le recherche en priorité.`}</p>
+   <a class="btn" href="https://www.ebay.fr/sch/i.html?_nkw=${encodeURIComponent((c.pal||c.t)+" "+$("cons").selectedOptions[0].text)}" target="_blank" rel="noopener">Chercher sur eBay</a></div>`;
+ }else{
+  const T=TIERS[c.tier];col=T.h;
+  const row=(l,x)=>x?`<dt>${l}</dt><dd>${eur(x.v)} <span style="color:var(--mut);font-weight:400">(${x.n} annonce${x.n>1?"s":""})</span></dd>`:`<dt>${l}</dt><dd style="color:var(--mut);font-weight:400">pas encore de prix</dd>`;
+  const solid=c.lang=="FR"&&c.val.n>=3&&zoneOk(c.val.top);
+  front=`<div class="face${c.tier==0?" t0":""}" style="--c:${col}"><div class="art">${img?`<img src="${img}" alt="">`:`<div class="ph" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center">${esc(c.t)}</div>`}</div><div class="pr">${eur(c.val.v)}</div></div>`;
+  back=`<div class="face back" style="--c:${col}"><h3>${esc(c.t)}</h3><div class="sub">${T.n} · ${range(c.tier)}${c.lang!="FR"?" · version "+esc(c.lang)+" (pas de cote FR)":""}</div>
+   <dl>${cart?row("Cartouche seule",c.lo):""}${row("Complet",c.co)}${!cart&&!c.co&&c.inc?row("État non précisé",c.inc):""}</dl>
+   ${cart&&c.lo&&c.co?`<p>La boîte et la notice valent environ <b>${eur(Math.max(0,c.co.v-c.lo.v))}</b>.</p>`:""}
+   <p style="color:var(--mut);font-size:13px">${solid?"★ Cote solide : 3 annonces dans la même zone de prix.":"Cote encore fragile : moins de 3 annonces proches."} Mise à jour : ${esc(c.val.d||"")}</p>
+   ${c.val.url?`<a class="btn" href="${esc(c.val.url)}" target="_blank" rel="noopener">Voir l'annonce la moins chère</a>`:""}</div>`;
+ }
+ $("big").className="big";$("big").innerHTML=front+back;$("ov").hidden=false;
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.matches(".seg button")){const g=b.parentNode.id;S[g]=b.dataset.v;[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x==b));S.page=0;S.lim=200;render();return}
+ if(b.dataset.t!=null){const t=+b.dataset.t;S.off.has(t)?S.off.delete(t):S.off.add(t);S.page=0;render();return}
+ if(b.dataset.p!=null){const p=+b.dataset.p,d=p>S.page?"N":"P";S.page=p;render(d);return}
+ if(b.dataset.i!=null){openCard(CUR[+b.dataset.i]);return}
+});
+$("big").onclick=e=>{if(e.target.closest("a"))return;$("big").classList.toggle("flip")};
+$("x").onclick=()=>$("ov").hidden=true;
+$("ov").onclick=e=>{if(e.target==$("ov"))$("ov").hidden=true};
+$("cons").onchange=e=>{S.off.clear();load(e.target.value)};
+let qt;$("q").oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{S.q=e.target.value;S.page=0;S.lim=200;render()},200)};
+document.addEventListener("keydown",e=>{if(!$("ov").hidden){if(e.key=="Escape")$("ov").hidden=true;return}
+ if(e.target.tagName=="INPUT"||S.view!="cartes")return;if(e.key=="ArrowRight")turn(1);if(e.key=="ArrowLeft")turn(-1)});
+let tx=null;
+document.addEventListener("touchstart",e=>{tx=e.target.closest(".binder")?e.touches[0].clientX:null},{passive:true});
+document.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>50)turn(dx<0?1:-1)},{passive:true});
+addEventListener("hashchange",()=>{const k=location.hash.slice(1);if(k&&k!=S.key&&[...$("cons").options].some(o=>o.value==k)){$("cons").value=k;load(k)}});
+let rw;addEventListener("resize",()=>{clearTimeout(rw);rw=setTimeout(()=>{if(S.view=="cartes")render()},200)});
+init();
+</script>
+</body>
+</html>
