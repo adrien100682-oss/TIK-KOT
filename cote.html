@@ -97,8 +97,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ask{font-size:clamp(18px,4.6vw,26px);text-align:center;margin:6px 0 2px;min-height:32px}
 .ask em{font-style:normal;color:var(--gold)}
 .sub{color:var(--mut);font-size:14px;min-height:18px;text-align:center}
-.board{flex:1;width:100%;display:flex;align-items:center;justify-content:center;min-height:0}
-.grid{display:grid;gap:var(--gap)}
+.board{flex:1;width:100%;display:flex;align-items:center;justify-content:safe center;min-height:0;overflow-x:auto;overflow-y:hidden;padding:0 12px;scrollbar-width:thin}
+.grid{display:grid;gap:var(--gap);grid-auto-flow:column;align-items:end;margin:auto}
+.board.scr{-webkit-mask-image:linear-gradient(90deg,#000 85%,#0000);mask-image:linear-gradient(90deg,#000 85%,#0000)}
+.board.scr::after{content:"glisse →";position:fixed;right:10px;bottom:22%;font:600 12px system-ui;color:var(--mut)}
+.slot{display:flex;flex-direction:column;gap:6px;width:var(--w)}
+.slot .tt{font:600 clamp(11px,calc(var(--w)*.1),15px)/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);text-align:center;height:2.4em;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 1px 3px #000}
+/* console de la manche, bien visible */
+.cbadge{display:inline-flex;align-items:center;gap:7px;font:800 clamp(14px,3.6vw,18px)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.3px;
+ padding:7px 14px;border-radius:999px;background:#ffffff16;border:2px solid #ffffff30;color:#fff;margin-bottom:6px}
+.cbadge i{width:10px;height:10px;border-radius:50%;background:var(--cc,#ffd23f);box-shadow:0 0 8px var(--cc,#ffd23f)}
+.cbadge.chg{animation:cb .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cb{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
 .card{position:relative;width:var(--w);aspect-ratio:3/4.2;border:0;padding:0;background:none;perspective:900px}
 .card .in{position:absolute;inset:0;transition:transform .45s;transform-style:preserve-3d}
 .card.rev .in{transform:rotateY(180deg)}
@@ -112,7 +123,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .bk .art{position:absolute;inset:5px 5px 30%;border-radius:5px;overflow:hidden;background:#111}
 .bk .art img{width:100%;height:100%;object-fit:cover}
 .bk .p{position:absolute;left:0;right:0;bottom:0;height:30%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#130f1c;line-height:1.05}
-.bk .p b{font-size:calc(var(--w)*.2)}.bk .p small{font-size:calc(var(--w)*.085);opacity:.8}
+.bk .p{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.bk .p b{font-size:calc(var(--w)*.19);font-weight:900;letter-spacing:-.5px}.bk .p small{font-size:calc(var(--w)*.085);font-weight:600;opacity:.8}
 .bk.t0{background:linear-gradient(135deg,#ff4d6d,#ffb020,#3bd1ff,#b26bff,#ff4d6d);background-size:300% 300%;animation:holo 3s linear infinite}
 @keyframes holo{to{background-position:300% 0}}
 .card.win .bk{box-shadow:0 0 0 4px var(--good),0 0 28px var(--good)}
@@ -333,6 +344,17 @@ const I={
   const vib=AC.createOscillator(),vg=GN();vib.frequency.value=5.1;vg.gain.setValueAtTime(0,t);vg.gain.setValueAtTime(0,t+Math.min(d*.5,.3));vg.gain.linearRampToValueAtTime(22,t+Math.min(d,.8));vib.connect(vg);os.forEach(o=>vg.connect(o.detune));
   go(t,t+d+.4,...os,vib);g.gain.setValueAtTime(leg?.02*v:0,t);g.gain.linearRampToValueAtTime((hard?.028:.04)*v,t+(leg?.03:.012));g.gain.setTargetAtTime((hard?.024:.032)*v,t+.05,.3);g.gain.setTargetAtTime(0,t+d,.05)},
  lead_dist(m,t,d,v){I.lead_glide(m,t,d,v,true)},
+ // cordes en ensemble : attaque lente, vibrato qui arrive tard, trois archets légèrement désaccordés
+ lead_strings(m,t,d,v){const f=mtof(m),g=GN(PN(N.st.lead,.18)),lp=F("lowpass",2500,.5,g);lp.frequency.setValueAtTime(1200,t);lp.frequency.linearRampToValueAtTime(2700,t+.35);
+  const os=[-11,0,10].map((dt,i)=>O("sawtooth",f,t,PN(lp,(i-1)*.5),dt));os.push(O("triangle",f/2,t,GN(lp,.35)));
+  const vib=AC.createOscillator(),vg=GN();vib.frequency.value=5.2;vg.gain.setValueAtTime(0,t);vg.gain.setValueAtTime(0,t+Math.min(.3,d*.4));vg.gain.linearRampToValueAtTime(13,t+Math.min(d,1));vib.connect(vg);os.forEach(o=>vg.connect(o.detune));
+  go(t,t+d+.8,...os,vib);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.026*v,t+.16);g.gain.setTargetAtTime(.022*v,t+.2,.4);g.gain.setTargetAtTime(0,t+d,.28)},
+ // synthé solo chaud, façon guitare : petite glissade d'attaque, saturation douce, vibrato profond
+ lead_solo(m,t,d,v){const f=mtof(m),leg=N.soloEnd&&Math.abs(t-N.soloEnd)<.07&&N.prevSolo,pf=leg?N.prevSolo:f*Math.pow(2,-1/12);N.prevSolo=f;N.soloEnd=t+d;
+  const g=GN(PN(N.st.lead,-.15)),lp=F("lowpass",3300,.9,g),pk=F("peaking",1150,1,lp);pk.gain.value=7;if(!N.drive)N.drive=tanhCurve(2.6);const sh=AC.createWaveShaper();sh.curve=N.drive;sh.connect(pk);
+  const os=[O("sawtooth",pf,t,sh,-6),O("square",pf,t,GN(sh,.5),7),O("sine",pf*2,t,GN(sh,.15))];os.forEach((o,i)=>o.frequency.exponentialRampToValueAtTime(i==2?f*2:f,t+(leg?.09:.05)));
+  const vib=AC.createOscillator(),vg=GN();vib.frequency.value=5.7;vg.gain.setValueAtTime(0,t);vg.gain.setValueAtTime(0,t+Math.min(d*.45,.28));vg.gain.linearRampToValueAtTime(28,t+Math.min(d,.75));vib.connect(vg);os.forEach(o=>vg.connect(o.detune));
+  go(t,t+d+.35,...os,vib);g.gain.setValueAtTime(leg?.02*v:0,t);g.gain.linearRampToValueAtTime(.034*v,t+(leg?.025:.01));g.gain.setTargetAtTime(.027*v,t+.06,.35);g.gain.setTargetAtTime(0,t+d,.07)},
  lead_choir(m,t,d,v){const f=mtof(m),g=GN(N.st.lead),fm=[[730,1],[1090,.55],[2440,.22]].map(([ff,a])=>F("bandpass",ff,7,GN(g,a)));
   const os=[-8,7].map(dt=>{const o=O("sawtooth",f,t,null,dt);fm.forEach(b=>o.connect(b));return o});
   const vib=AC.createOscillator(),vg=GN(null,16);vib.frequency.value=4.6;vib.connect(vg);os.forEach(o=>vg.connect(o.detune));go(t,t+d+.8,...os,vib);
@@ -385,13 +407,24 @@ const I={
  hat_hat(t,v,open){noise(t,open?.16:.035,PN(N.st.hats,Math.sin(t*2.3)*.55),.09*v,"highpass",7500,.7)},
  hat_ride(t,v){const g=GN(N.st.hats),hp=F("highpass",5500,.5,g);go(t,t+.5,...[310,457,598,821].map(f=>O("square",f,t,hp)));g.gain.setValueAtTime(.022*v,t);g.gain.exponentialRampToValueAtTime(.0005,t+.45);
   noise(t,.3,N.st.hats,.02*v,"highpass",8000)},
- hat_shaker(t,v){noise(t,.07,N.st.hats,.07*v,"highpass",6500,.7,0,.018)}
+ hat_shaker(t,v){noise(t,.07,N.st.hats,.07*v,"highpass",6500,.7,0,.018)},
+ tom(t,v,f){const o=AC.createOscillator(),g=GN(PN(N.st.drums,(f-110)/90));o.frequency.setValueAtTime(f*1.7,t);o.frequency.exponentialRampToValueAtTime(f,t+.09);o.connect(g);
+  g.gain.setValueAtTime(.34*v,t);g.gain.exponentialRampToValueAtTime(.001,t+.42);go(t,t+.45,o);noise(t,.03,N.st.drums,.05*v,"bandpass",f*6,1.5)},
+ crash(t,v){noise(t,2.4,PN(N.st.hats,.35),.085*v,"highpass",3800,.5);const g=GN(N.st.hats),hp=F("highpass",6500,.5,g);go(t,t+1.8,...[467,631,813,1173,1490].map(f=>O("square",f,t,hp)));
+  g.gain.setValueAtTime(.014*v,t);g.gain.exponentialRampToValueAtTime(.0004,t+1.7)},
+ swell(t,d){const s=AC.createBufferSource();s.buffer=N.noise;s.loop=true;const fl=F("bandpass",0,.7),g=GN(PN(N.st.hats,-.3));fl.frequency.setValueAtTime(1800,t);fl.frequency.exponentialRampToValueAtTime(9000,t+d);
+  g.gain.setValueAtTime(.0002,t);g.gain.exponentialRampToValueAtTime(.075,t+d-.02);g.gain.linearRampToValueAtTime(0,t+d);s.connect(fl);fl.connect(g);s.start(t);s.stop(t+d+.05)}
 };
 
 /* ---------------- les 5 ambiances (compositions originales) ---------------- */
 // prog : 8 mesures [note de basse, accord] ; melo : [pas sur 128, note, durée] ; motifs par version (soft = menu/fin, main = partie, boss)
 const ALL14=[0,1,2,3,4,5,6,7,8,9,10,11,12,13];
 const STY=[
+ {name:"Club de minuit",desc:"jazz feutré : vibraphone, Rhodes, contrebasse, balais, guitare jazz",stems:["lead","keys","bass","drums","pad"],len:180,
+  bpm:{menu:96,play:96,boss:96,end:96},steps:16,div:16,swing:0,wow:[0,0],crk:0,gain:1,
+  mix:{menu:{bass:.8,keys:1,lead:.7,drums:.45,pad:.9,hats:0,arp:0,air:.3,lp:7000,rev:.14},play:{bass:1,keys:.9,lead:.9,drums:.9,pad:.35,hats:0,arp:0,air:.15,lp:14000,rev:.1},
+   reveal:{bass:.5,keys:.7,lead:.35,drums:.15,pad:1,hats:0,arp:0,air:.5,lp:700,rev:.5},boss:{bass:1,keys:1,lead:1,drums:1,pad:.5,hats:0,arp:0,air:.1,lp:14000,rev:.08},
+   end:{bass:.8,keys:.9,lead:.7,drums:.6,pad:.8,hats:0,arp:0,air:.3,lp:3200,rev:.25}}},
  {name:"Sept Temps",desc:"en 7/4 comme Balatro : ostinato au flanger, cordes, basse synthé, marimba, lead qui glisse, chœurs",
   bpm:{menu:100,play:100,boss:100,end:100},steps:14,div:8,swing:0,wow:[7,2],crk:0,strum:0,leadRule:"b",acc:[0,2,4,7,9,11],
   bass:"modern",keys:"ost",lead:"glide",arp:"marimba2",pad:"strings2",kick:"machine",snare:"machine",hat:"machine",
@@ -405,7 +438,8 @@ const STY=[
   bp:{soft:[[0,0,4],[4,7,3],[7,0,4],[11,12,2],[13,"a",1]],main:[[0,0,2],[2,0,1],[4,12,1],[5,0,2],[7,0,2],[9,7,1],[11,0,2],[13,"a",1]],
    boss:[[0,0,1],[1,0,1],[2,12,1],[4,0,1],[5,0,1],[6,12,1],[7,0,1],[8,0,1],[9,12,1],[11,0,1],[12,7,1],[13,"a",1]]},
   kp:{soft:[],main:[],boss:[]},
-  dp:{soft:{k:[0,7],s:[],g:[],h:[0,2,4,7,9,11]},main:{k:[0,5,7],s:[4,11],g:[13],h:ALL14},boss:{k:[0,3,5,7,10,12],s:[4,11],g:[6,13],h:ALL14}}},
+  dp:{soft:{k:[0,7],s:[],g:[],h:[0,2,4,7,9,11]},main:{k:[0,5,7],s:[4,11],g:[13],h:ALL14},boss:{k:[0,3,5,7,10,12],s:[4,11],g:[6,13],h:ALL14}},
+  song:"sept"},
  {name:"Velours",gain:.8,desc:"jazz de casino enfumé : orgue, contrebasse, balais, flûte",bpm:{menu:84,play:92,boss:104,end:76},swing:.2,wow:[6,1.5],crk:0,strum:.01,
   bass:"upright",keys:"organ",lead:"flute",arp:"marimba",pad:"strings",kick:"soft",snare:"brush",hat:"ride",
   prog:[[33,[60,64,67,71]],[38,[60,64,66,69]],[31,[59,62,66,69]],[36,[64,67,71,74]],[29,[57,60,64,67]],[35,[57,62,65,69]],[40,[56,62,65,71]],[33,[60,64,67,71]]],
@@ -458,6 +492,25 @@ const STY=[
   kp:{soft:[[0,12,.75],[12,4,.5]],main:[[0,5,.8],[6,2,.55],[10,1,.5],[11,3,.7]],boss:[[0,1,.8],[3,1,.55],[6,1,.7],[8,1,.55],[11,1,.7],[14,1,.55]]},
   dp:{soft:{k:[0,10],s:[],g:[12],h:[]},main:{k:[0,7,10],s:[4,12],g:[15],h:[0,2,4,6,8,10,12,14]},boss:{k:[0,6,8,11],s:[4,12],g:[7,15],h:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]}}}
 ];
+/* ---- « Sept Temps » joué comme un vrai morceau : 7 parties, la mélodie change de forme et d'instrument ----
+   intro (ostinato seul) → A1 thème à la flûte → A2 thème au synthé glissé + marimba → B nouvelle mélodie aux cordes, piano électrique
+   → pont suspendu (cloches, chœurs) → solo (thème orné, synthé chaud) → A3 thème doublé à l'octave → on recommence (≈ 3 min 20) */
+const ornate=ml=>{const o=[];ml.forEach(([p,m,l],i)=>{if(l>=4&&i%2==0)o.push([p,m+2,1],[p+1,m,l-1]);else if(l>=3&&i%3==1)o.push([p,m,1],[p+1,m-1,1],[p+2,m,l-2]);else o.push([p,m,l])});return o};
+const S7=STY.find(x=>x.song),PA=S7.prog,MA=S7.melo;
+const PB=[[29,[57,60,64,69]],[31,[59,62,64,67]],[28,[59,62,64,67]],[33,[60,64,67,71]],[26,[60,64,65,69]],[31,[59,62,67,71]],[36,[59,64,67,71]],[28,[56,59,62,64]]];
+const MB=[[0,81,6],[6,79,2],[8,77,6],[14,76,4],[18,74,3],[21,76,7],[28,79,6],[34,76,2],[36,74,6],[42,72,8],[50,71,2],[52,72,4],
+ [56,77,6],[62,76,2],[64,74,4],[68,72,2],[70,71,4],[74,74,4],[78,79,6],[84,83,8],[92,79,3],[95,76,3],[98,80,8],[106,76,2],[108,74,3],[111,71,3]];
+const SONGS={sept:{
+ sec:[
+  {n:"intro",bars:4,prog:[PA[0],PA[1],PA[0],PA[1]],bass:null,drums:"none",ost:1,pad:"strings2",air:1,swell:1},
+  {n:"A1",bars:8,prog:PA,bass:"soft",drums:"light",hat:"shaker",ost:1,pad:"strings2",mel:[{notes:MA,ins:"lead_flute",alt:"lead_vibes",v:1.05}],crash:0},
+  {n:"A2",bars:8,prog:PA,bass:"main",drums:"main",ost:1,arp:"marimba2",pad:"strings2",mel:[{notes:MA,ins:"lead_glide"}],crash:1,fill:1},
+  {n:"B",bars:8,prog:PB,bass:"main",drums:"half",hat:"ride",comp:"keys_ep",pad:"choir",air:1,mel:[{notes:MB,ins:"lead_strings",v:1.1},{notes:MB.map(([p,m,l])=>[p,m-(m%12==4||m%12==11?3:4),l]),ins:"lead_strings",v:.45}],crash:1,swell:0},
+  {n:"pont",bars:4,prog:[[29,[57,59,64,67]],[29,[57,59,64,67]],[28,[57,59,64,69]],[28,[56,59,62,64]]],bass:"hold",drums:"none",arp:"bell",pad:"choir",air:1,swell:1},
+  {n:"solo",bars:8,prog:PA,bass:"main",drums:"main",ost:1,arp:"pluck",pad:"super",mel:[{notes:ornate(MA),ins:"lead_solo"}],crash:1,fill:1},
+  {n:"A3",bars:8,prog:PA,bass:"main",drums:"main",ost:1,arp:"marimba2",pad:"strings2",air:1,mel:[{notes:MA,ins:"lead_glide"},{notes:MA,ins:"lead_flute",oct:12,v:.5}],crash:1,fill:1}],
+ dr:{light:{k:[0,7],s:[],g:[11],h:[0,2,4,7,9,11]},main:S7.dp.main,boss:S7.dp.boss,half:{k:[0,10],s:[7],g:[13],h:[0,2,4,6,8,10,12]}}}};
+for(const k in SONGS){const S=SONGS[k];S.map=[];S.sec.forEach((x,i)=>{for(let b=0;b<x.bars;b++)S.map.push([i,b])})}
 const MODES={ // volume de chaque piste, filtre et écho selon le moment du jeu
  menu:  {bass:.9,keys:1,lead:.85,drums:.6,hats:.35,arp:0,pad:.55,air:.9,lp:4200,rev:.4},
  play:  {bass:1,keys:.85,lead:.7,drums:.9,hats:.7,arp:0,pad:.25,air:.5,lp:9000,rev:.32},
@@ -467,10 +520,17 @@ const MODES={ // volume de chaque piste, filtre et écho selon le moment du jeu
 const PAT={menu:"soft",play:"main",boss:"boss",end:"soft"};
 let STI=Math.max(0,Math.min(STY.length-1,+(new URLSearchParams(location.search).get("musique")??store.get("style",0))||0));
 const P={style:STI,base:"menu",bpm:STY[STI].bpm.menu,pend:null,spd:1,slow:false,slow0:0};
-const SEQ={step:0,bar:0,loop:0,next:0,timer:null};
+const SEQ={step:0,bar:0,sb:0,loop:0,next:0,timer:null};
 const mixOf=(st,sc)=>Object.assign({},MODES[sc],(STY[st].mix||{})[sc]||{});
 function styleFx(){if(!AC||!N.wg)return;const S=STY[P.style],t=AC.currentTime;N.wg[0].gain.setTargetAtTime(S.wow[0],t,.5);N.wg[1].gain.setTargetAtTime(S.wow[1],t,.5);N.crk.gain.setTargetAtTime(S.crk*.5,t,.5);N.sg.gain.setTargetAtTime(S.gain||1,t,.5)}
-function startMusic(){if(MUS.started||!AC)return;MUS.started=true;SEQ.next=AC.currentTime+.15;SEQ.timer=setInterval(sched,25);applyMode(true);
+/* pistes enregistrées (« Club de minuit ») : 5 fichiers joués ensemble en boucle, mixés selon le moment du jeu comme dans Balatro */
+const STEM={buf:{},src:[],loading:null};
+function loadStems(S){if(!STEM.loading)STEM.loading=Promise.all(S.stems.map(async k=>{if(STEM.buf[k])return;const r=await fetch(`zik-${k}.mp3`);if(!r.ok)throw 0;STEM.buf[k]=await AC.decodeAudioData(await r.arrayBuffer())})).catch(e=>{STEM.loading=null;throw e});return STEM.loading}
+function stopStems(){STEM.src.forEach(x=>{try{x.stop()}catch(e){}});STEM.src=[]}
+function startStems(S){stopStems();loadStems(S).then(()=>{if(STY[P.style]!==S||STEM.src.length)return;const t=AC.currentTime+.08;
+  S.stems.forEach(k=>{const x=AC.createBufferSource();x.buffer=STEM.buf[k];x.loop=true;x.loopStart=0;x.loopEnd=S.len;x.playbackRate.value=P.slow?.5:1;x.connect(N.st[k]);x.start(t);STEM.src.push(x)})})
+ .catch(()=>{if(STY[P.style]===S)toast("Musique introuvable : dépose les fichiers zik-….mp3 sur ton site")})}
+function startMusic(){if(MUS.started||!AC)return;MUS.started=true;SEQ.next=AC.currentTime+.15;SEQ.timer=setInterval(sched,25);applyMode(true);if(STY[P.style].stems)startStems(STY[P.style]);
  N.mus.gain.setTargetAtTime(MUS.on?MV:0,AC.currentTime,1.2);const h=$("mhint");if(h)h.hidden=true}
 function applyMode(now){if(!AC)return;const M=mixOf(STI,MUS.scene),t=AC.currentTime,tc=MUS.scene=="reveal"?.15:.5;
  for(const k in N.st){MUS.tgt[k]=M[k];N.st[k].gain.setTargetAtTime(M[k],t,tc)}
@@ -479,26 +539,59 @@ function applyMode(now){if(!AC)return;const M=mixOf(STI,MUS.scene),t=AC.currentT
  // même mesure + même tempo : on change tout de suite (transition sans coupure) ; sinon à la mesure suivante
  if(now||(pat.style==P.style&&pat.bpm==P.bpm)){Object.assign(P,pat);P.pend=null}else P.pend=pat}
 // fin de partie : comme dans Balatro, la musique ralentit jusqu'à la moitié de sa vitesse et descend d'une octave
-function slowDown(){if(!AC||!MUS.started)return;const t=AC.currentTime;P.slow=true;P.slow0=t;
+function slowDown(){if(!AC||!MUS.started)return;const t=AC.currentTime;P.slow=true;P.slow0=t;STEM.src.forEach(x=>{x.playbackRate.cancelScheduledValues(t);x.playbackRate.setValueAtTime(x.playbackRate.value,t);x.playbackRate.linearRampToValueAtTime(.5,t+3.2)});
  if(N.pitch){N.pitch.offset.cancelScheduledValues(t);N.pitch.offset.setValueAtTime(N.pitch.offset.value,t);N.pitch.offset.linearRampToValueAtTime(-1200,t+3.2)}}
-function speedNormal(){if(!AC||!P.slow)return;const t=AC.currentTime;P.slow=false;P.spd=1;
+function speedNormal(){if(!AC||!P.slow)return;const t=AC.currentTime;P.slow=false;P.spd=1;STEM.src.forEach(x=>{x.playbackRate.cancelScheduledValues(t);x.playbackRate.setValueAtTime(x.playbackRate.value,t);x.playbackRate.linearRampToValueAtTime(1,t+.5)});
  if(N.pitch){N.pitch.offset.cancelScheduledValues(t);N.pitch.offset.setValueAtTime(N.pitch.offset.value,t);N.pitch.offset.linearRampToValueAtTime(0,t+.5)}}
 function setScene(s){if(s!="reveal")MUS.base=s;MUS.scene=s;applyMode(false);if(typeof BG!="undefined")BG.target=s;if(s=="end")slowDown();else speedNormal()}
-function setStyle(i){STI=(i+STY.length)%STY.length;store.set("style",STI);applyMode(false);setTimeout(styleFx,300)}
+function setStyle(i){const was=STY[P.style];STI=(i+STY.length)%STY.length;store.set("style",STI);const now=STY[STI];
+ if(was.stems||now.stems){applyMode(true);if(AC){SEQ.step=0;SEQ.next=AC.currentTime+.1;N.prevLead=0;N.leadEnd=0}stopStems();if(now.stems&&MUS.started)startStems(now)}else applyMode(false);setTimeout(styleFx,300)}
 function sched(){
- if(!AC)return;
+ if(!AC||STY[P.style].stems)return;
  if(SEQ.next<AC.currentTime-.05)SEQ.next=AC.currentTime+.05;
  const look=AC.currentTime+.16;
  if(P.slow)P.spd=Math.max(.5,1-.5*(AC.currentTime-P.slow0)/3.2);
  while(SEQ.next<look){
   const S=STY[P.style],n=S.steps||16,spb=60/(P.bpm*P.spd)/((S.div||16)/4);playStep(S,SEQ.step,SEQ.next,spb);
   SEQ.next+=SEQ.step%2==0?spb*(1+S.swing):spb*(1-S.swing);
-  if(++SEQ.step>=n){SEQ.step=0;if(++SEQ.bar==8){SEQ.bar=0;SEQ.loop++}if(P.pend){const ch=P.pend.style!=P.style;Object.assign(P,P.pend);P.pend=null;if(ch){styleFx();N.prevLead=0;N.leadEnd=0}}}
+  if(++SEQ.step>=n){SEQ.step=0;if(S.song){if(++SEQ.sb>=SONGS[S.song].map.length){SEQ.sb=0;SEQ.loop++}SEQ.bar=SEQ.sb%8}else if(++SEQ.bar==8){SEQ.bar=0;SEQ.loop++}if(P.pend){const ch=P.pend.style!=P.style;Object.assign(P,P.pend);P.pend=null;if(ch){styleFx();N.prevLead=0;N.leadEnd=0}}}
  }
 }
 const on=k=>(MUS.tgt[k]||0)>.01;
 function tone(root,ch,deg){const pcs=ch.map(m=>(m-root+120)%12),c={"3":[3,4],"5":[7,6,8],"7":[10,11,9]}[deg];for(const iv of c)if(pcs.includes(iv))return root+iv;return root+c[0]}
+function playSong(S,s,t,spb){
+ const SG=SONGS[S.song],L=SG.map.length,[si,bi]=SG.map[SEQ.sb%L],X=SG.sec[si],n=14,cur=X.prog[bi],root=cur[0],ch=cur[1];
+ const [ns,nb]=SG.map[(SEQ.sb+1)%L],nr=SG.sec[ns].prog[nb][0],boss=P.base=="boss",V=(S.var||{})[MUS.scene]||(S.var||{})[MUS.base]||{};
+ const acc=S.acc.includes(s),last=bi==X.bars-1,hum=()=>(Math.random()-.5)*.01,grow=.88+.12*bi/Math.max(1,X.bars-1);   // petites imprécisions humaines, crescendo dans chaque partie
+ // basse
+ let bk=X.bass;if(boss&&bk&&bk!="hold")bk="boss";
+ if(on("bass")&&bk){if(bk=="hold"){if(s==0)I["bass_"+S.bass](root,t,n*spb*.96,.85)}
+  else for(const [st,iv,len] of S.bp[bk])if(st==s){const m=iv=="a"?nr+(nr>root?-1:1):typeof iv=="string"?tone(root,ch,iv):root+iv;I["bass_"+S.bass](m,t,len*spb*.92,(s==0?1:.85)*grow)}}
+ // ostinato au flanger (le fil rouge du morceau), ou accords de piano électrique dans la partie B
+ if(on("keys")){
+  if(X.ost){const hit=S.flOff.includes(bi)&&!boss&&X.n!="intro";if(s==0&&N.flw)N.flw.gain.setValueAtTime(hit?0:.8,t);
+   if(hit){if([0,4,7,11].includes(s))ch.forEach((m,i)=>I.keys_ost(m+(i>1?0:12),t+i*.004,spb*1.5,.75))}
+   else I.keys_ost(ch[S.ost[s]]+(boss&&s%2?12:0),t+hum()*.4,spb,(acc?1:.6)*(X.n=="intro"?.85+.15*bi/3:1))}
+  if(X.comp&&(s==0||s==7||s==11))ch.forEach((m,i)=>I[X.comp](m,t+i*.018+hum(),(s==0?7:s==7?4:3)*spb,(s==0?.75:.5)*grow))}
+ if(on("pad")&&s==0&&X.pad)I["pad_"+(V.pad||X.pad)](ch,t,n*spb);
+ if(on("air")&&s==0&&X.air&&bi%2==0)I.shimmer(ch,t,n*spb*2);
+ // mélodies : l'instrument change selon la partie (et une fois sur deux pour A1)
+ if(X.mel)X.mel.forEach((ml,k)=>{if(!on("lead"))return;let ins=k==0&&V.lead&&ml.ins!="lead_flute"?"lead_"+V.lead:(ml.alt&&SEQ.loop%2)?ml.alt:ml.ins;const g=bi*n+s;
+  for(const [st,m,len] of ml.notes)if(st==g)I[ins](m+(ml.oct||0),t+hum()*.6,len*spb*.97,(ml.v||1)*grow*(.9+Math.random()*.12))});
+ // arpège / contre-chant
+ if(on("arp")&&X.arp){const ap=[0,1,2,3,2,1,0,2,1,3,2,0,3,1,2,3];const m=ch[ap[s%16]%ch.length]+(s%3==2?24:12);I["arp_"+X.arp](m,t+hum()*.4,spb*2.2,(acc?1:.6)*grow);N.dly.delayTime.setValueAtTime(spb*3,t);N.dlyR.delayTime.setValueAtTime(spb*3,t)}
+ // batterie : motif selon la partie, roulement en fin de partie, cymbale au début de la suivante
+ let dk=X.drums;if(boss&&dk!="none")dk="boss";const D=SG.dr[dk],fill=X.fill&&last&&s>=7;
+ if(on("drums")){
+  if(D&&!fill){if(D.k.includes(s))I["kick_"+S.kick](t,s==0?1:.8);if(D.s.includes(s))I["snare_"+S.snare](t,grow);if(D.g.includes(s))I["snare_"+S.snare](t,.3)}
+  if(fill){if(s==7)I["kick_"+S.kick](t,.9);if(s%1==0&&s<10)I["snare_"+S.snare](t,.35+(s-7)*.15);if(s>=10)I.tom(t,.8,[0,0,0,0,0,0,0,0,0,0,180,140,110,85][s]);if(s==13)I["snare_"+S.snare](t,1)}
+  if(s==0&&bi==0&&X.crash)I.crash(t,1);
+  if(s==0&&last&&X.swell)I.swell(t,n*spb);
+  if(S.riser&&last&&s==0&&X.n=="solo")I.riser(t,n*spb)}
+ if(on("hats")&&D&&!fill&&D.h.includes(s))I["hat_"+(X.hat||S.hat)](t+hum()*.3,acc?1:.55,dk=="main"&&s==13);
+}
 function playStep(S,s,t,spb){
+ if(S.song)return playSong(S,s,t,spb);
  const PR=P.base=="boss"&&S.boss?S.boss:S.prog,pk=PAT[P.base],cur=PR[SEQ.bar],root=cur[0],ch=cur[1],nr=PR[(SEQ.bar+1)%8][0],n=S.steps||16;
  const V=(S.var||{})[MUS.scene]||(S.var||{})[MUS.base]||{},ins=k=>V[k]||S[k],acc=S.acc?S.acc.includes(s):s%4==0;
  if(on("bass"))for(const [st,iv,len] of S.bp[pk])if(st==s){const m=iv=="a"?nr+(nr>root?-1:1):typeof iv=="string"?tone(root,ch,iv):root+iv;I["bass_"+ins("bass")](m,t,len*spb*.92,s==0?1:.85)}
@@ -625,17 +718,19 @@ function pickRound(){
  }
  S.used.clear();return pickRound();
 }
+const CCOL=k=>/^(nes|snes|n64|gc|wii|wiiu|switch|gb|gbc|gba|ds|3ds)$/.test(k)?"#ff4d5e":/^(sms|md|saturn|dc|gg)$/.test(k)?"#3b8bff":/^(ps1|ps2|ps3|ps4|psp)$/.test(k)?"#8f7bff":/^(xbox|x360|xone)$/.test(k)?"#3ddc84":"#ffd23f";
 let PRE=null;
 function preload(r){r.cards.forEach(g=>{const i=new Image();i.src=cov(g.cv)})}
 function nextRound(){
  S.round++;S.cur=PRE||pickRound();PRE=null;S.busy=false;
  const n=S.cur.cards.length;
- $("ask").innerHTML=`Lequel <em>cote</em> ?`;
- $("sub").textContent=`${CN[S.cur.k]} · manche ${S.round}/${ROUNDS}${CART.has(S.cur.k)?" · cartouche seule":""}`;
+ const chg=S.lastK!=S.cur.k;S.lastK=S.cur.k;
+ $("ask").innerHTML=`<span class="cbadge${chg?" chg":""}" style="--cc:${CCOL(S.cur.k)}"><i></i>${CN[S.cur.k]}</span><br>Lequel <em>cote</em> ?`;
+ $("sub").textContent=`manche ${S.round}/${ROUNDS}${CART.has(S.cur.k)?" · prix de la cartouche seule":" · prix du jeu complet"}`;
  $("next").innerHTML="";
- $("board").innerHTML=`<div class="grid" id="grid">${S.cur.cards.map((g,i)=>{const t=TIER[tier(g.v)];return `<button class="card" data-i="${i}" style="--c:${t[1]}"><div class="in">
+ $("board").innerHTML=`<div class="grid" id="grid">${S.cur.cards.map((g,i)=>{const t=TIER[tier(g.v)];return `<div class="slot"><div class="tt">${esc(g.t)}</div><button class="card" data-i="${i}" style="--c:${t[1]}"><div class="in">
   <div class="fr"><img src="${cov(g.cv)}" alt="" data-t="${esc(g.t)}" onerror="ph(this)"></div>
-  <div class="bk${tier(g.v)==0?" t0":""}"><div class="art"><img src="${cov(g.cv)}" alt="" data-t="${esc(g.t)}" onerror="ph(this)"></div><div class="p"><b>${g.v} €</b><small>${t[2]}</small></div></div></div></button>`}).join("")}</div>`;
+  <div class="bk${tier(g.v)==0?" t0":""}"><div class="art"><img src="${cov(g.cv)}" alt="" data-t="${esc(g.t)}" onerror="ph(this)"></div><div class="p"><b>${g.v} €</b><small>${t[2]}</small></div></div></div></button></div>`}).join("")}</div>`;
  layout();renderHUD();
  PRE=pickRound();preload(PRE);
  startTimer(timeOf(S.lvl));
@@ -643,9 +738,10 @@ function nextRound(){
 function ph(el){const d=document.createElement("div");d.className="ph";d.textContent=el.dataset.t||"";el.replaceWith(d)}
 function layout(){
  const gr=$("grid");if(!gr)return;const n=gr.children.length,W=innerWidth,H=$("board").clientHeight||innerHeight*.6,mob=W<640;
- let cols=mob?({1:1,2:2,3:3,4:2,5:3,6:3,7:4,8:4}[n]):(n<=4?n:n<=6?3:4);const rows=Math.ceil(n/cols),gap=mob?8:16;
- const w=Math.floor(Math.min((Math.min(W,980)-24-gap*(cols-1))/cols,(H-gap*(rows-1))/rows/1.4,230));
- gr.style.cssText=`grid-template-columns:repeat(${cols},auto);--gap:${gap}px;--w:${w}px`;
+ const gap=mob?7:14,tH=mob?34:42;   // toutes les jaquettes sur une seule ligne, titre au-dessus ; si l'écran est trop étroit, on fait glisser la ligne
+ const w=Math.floor(Math.max(mob?84:96,Math.min((Math.min(W,1180)-24-gap*(n-1))/n,(H-tH-8)/1.4,230)));
+ gr.style.cssText=`grid-template-columns:repeat(${n},auto);--gap:${gap}px;--w:${w}px`;
+ const bd=$("board");bd.scrollLeft=0;bd.classList.toggle("scr",n*w+(n-1)*gap+24>W);
 }
 addEventListener("resize",layout);
 function startTimer(sec){
@@ -659,6 +755,7 @@ $("board").onclick=e=>{const b=e.target.closest(".card");if(!b||!S||S.busy)retur
 function answer(i){
  if(S.busy)return;S.busy=true;clearInterval(TMR);
  const cards=[...document.querySelectorAll(".card")],R=S.cur,ti=R.cards.indexOf(R.target),ok=i==ti;
+ if($("board").classList.contains("scr"))setTimeout(()=>cards[ti]&&cards[ti].scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"}),350);
  cards.forEach(c=>c.classList.add("lock"));
  if(ok){
   const left=Math.max(0,1-(performance.now()-S.t0)/S.dur),n=R.cards.length;S.streak++;
