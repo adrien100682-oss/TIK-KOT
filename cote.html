@@ -420,11 +420,11 @@ const I={
 // prog : 8 mesures [note de basse, accord] ; melo : [pas sur 128, note, durée] ; motifs par version (soft = menu/fin, main = partie, boss)
 const ALL14=[0,1,2,3,4,5,6,7,8,9,10,11,12,13];
 const STY=[
- {name:"Club de minuit",desc:"jazz feutré : vibraphone, Rhodes, contrebasse, balais, guitare jazz",stems:["lead","keys","bass","drums","pad"],len:180,
-  bpm:{menu:96,play:96,boss:96,end:96},steps:16,div:16,swing:0,wow:[0,0],crk:0,gain:1,
-  mix:{menu:{bass:.8,keys:1,lead:.7,drums:.45,pad:.9,hats:0,arp:0,air:.3,lp:7000,rev:.14},play:{bass:1,keys:.9,lead:.9,drums:.9,pad:.35,hats:0,arp:0,air:.15,lp:14000,rev:.1},
-   reveal:{bass:.5,keys:.7,lead:.35,drums:.15,pad:1,hats:0,arp:0,air:.5,lp:700,rev:.5},boss:{bass:1,keys:1,lead:1,drums:1,pad:.5,hats:0,arp:0,air:.1,lp:14000,rev:.08},
-   end:{bass:.8,keys:.9,lead:.7,drums:.6,pad:.8,hats:0,arp:0,air:.3,lp:3200,rev:.25}}},
+ {name:"Sept Lunes",desc:"en 7/4 : orgue ostinato au flanger, synthé qui glisse, marimba, chœurs, kalimba (sans cymbales)",stems:["ost","bass","lead","arp","drums","pad"],len:168,
+  bpm:{menu:100,play:100,boss:100,end:100},steps:14,div:8,swing:0,wow:[0,0],crk:0,gain:1,
+  mix:{menu:{bass:.8,keys:1,lead:.75,drums:.35,arp:.7,pad:.9,hats:0,air:.4,lp:6000,rev:.35},play:{bass:1,keys:.9,lead:.85,drums:.9,arp:.8,pad:.5,hats:0,air:.2,lp:14000,rev:.28},
+   reveal:{bass:.5,keys:.7,lead:.3,drums:.12,arp:1,pad:1,hats:0,air:.6,lp:700,rev:.8},boss:{bass:1,keys:1,lead:1,drums:1,arp:.9,pad:.5,hats:0,air:.1,lp:14000,rev:.22},
+   end:{bass:.8,keys:.9,lead:.7,drums:.5,arp:.6,pad:.8,hats:0,air:.4,lp:3000,rev:.5}}},
  {name:"Sept Temps",desc:"en 7/4 comme Balatro : ostinato au flanger, cordes, basse synthé, marimba, lead qui glisse, chœurs",
   bpm:{menu:100,play:100,boss:100,end:100},steps:14,div:8,swing:0,wow:[7,2],crk:0,strum:0,leadRule:"b",acc:[0,2,4,7,9,11],
   bass:"modern",keys:"ost",lead:"glide",arp:"marimba2",pad:"strings2",kick:"machine",snare:"machine",hat:"machine",
@@ -518,18 +518,22 @@ const MODES={ // volume de chaque piste, filtre et écho selon le moment du jeu
  boss:  {bass:1,keys:.8,lead:0,drums:1,hats:.85,arp:.55,pad:.3,air:.35,lp:9000,rev:.28},
  end:   {bass:.7,keys:.85,lead:.5,drums:.9,hats:.5,arp:0,pad:.6,air:.8,lp:2600,rev:.55}};
 const PAT={menu:"soft",play:"main",boss:"boss",end:"soft"};
+STY.push({name:"Ta musique",desc:"le fichier zik.mp3 de ton site",stems:["all"],len:0,bpm:{menu:100,play:100,boss:100,end:100},steps:14,div:8,swing:0,wow:[0,0],crk:0,gain:1,
+ mix:{menu:{lp:9000,rev:.15},play:{lp:16000,rev:.1},reveal:{lp:700,rev:.5},boss:{lp:16000,rev:.1},end:{lp:2600,rev:.3}}});
 let STI=Math.max(0,Math.min(STY.length-1,+(new URLSearchParams(location.search).get("musique")??store.get("style",0))||0));
+fetch("zik.mp3",{method:"HEAD"}).then(r=>{if(r.ok&&!store.get("styleChosen",false)){STI=STY.length-1;P.style=STI;if(MUS.started&&AC)setStyle(STI);setAudioBtns()}}).catch(()=>{});
 const P={style:STI,base:"menu",bpm:STY[STI].bpm.menu,pend:null,spd:1,slow:false,slow0:0};
 const SEQ={step:0,bar:0,sb:0,loop:0,next:0,timer:null};
 const mixOf=(st,sc)=>Object.assign({},MODES[sc],(STY[st].mix||{})[sc]||{});
 function styleFx(){if(!AC||!N.wg)return;const S=STY[P.style],t=AC.currentTime;N.wg[0].gain.setTargetAtTime(S.wow[0],t,.5);N.wg[1].gain.setTargetAtTime(S.wow[1],t,.5);N.crk.gain.setTargetAtTime(S.crk*.5,t,.5);N.sg.gain.setTargetAtTime(S.gain||1,t,.5)}
 /* pistes enregistrées (« Club de minuit ») : 5 fichiers joués ensemble en boucle, mixés selon le moment du jeu comme dans Balatro */
 const STEM={buf:{},src:[],loading:null};
-function loadStems(S){if(!STEM.loading)STEM.loading=Promise.all(S.stems.map(async k=>{if(STEM.buf[k])return;const r=await fetch(`zik-${k}.mp3`);if(!r.ok)throw 0;STEM.buf[k]=await AC.decodeAudioData(await r.arrayBuffer())})).catch(e=>{STEM.loading=null;throw e});return STEM.loading}
+const stemUrl=k=>k=="all"?"zik.mp3":`zik-${k}.mp3`,stemDest=k=>k=="all"?N.bus:k=="ost"?N.ost:N.st[k];
+function loadStems(S){return Promise.all(S.stems.map(async k=>{const u=stemUrl(k);if(STEM.buf[u])return;const r=await fetch(u);if(!r.ok)throw 0;STEM.buf[u]=await AC.decodeAudioData(await r.arrayBuffer())}))}
 function stopStems(){STEM.src.forEach(x=>{try{x.stop()}catch(e){}});STEM.src=[]}
 function startStems(S){stopStems();loadStems(S).then(()=>{if(STY[P.style]!==S||STEM.src.length)return;const t=AC.currentTime+.08;
-  S.stems.forEach(k=>{const x=AC.createBufferSource();x.buffer=STEM.buf[k];x.loop=true;x.loopStart=0;x.loopEnd=S.len;x.playbackRate.value=P.slow?.5:1;x.connect(N.st[k]);x.start(t);STEM.src.push(x)})})
- .catch(()=>{if(STY[P.style]===S)toast("Musique introuvable : dépose les fichiers zik-….mp3 sur ton site")})}
+  S.stems.forEach(k=>{const x=AC.createBufferSource(),bf=STEM.buf[stemUrl(k)];x.buffer=bf;x.loop=true;x.loopStart=0;x.loopEnd=S.len||bf.duration;x.playbackRate.value=P.slow?.5:1;x.connect(stemDest(k));x.start(t);STEM.src.push(x)})})
+ .catch(()=>{if(STY[P.style]===S){const f=STY.findIndex(x=>!x.stems);setStyle(f);setAudioBtns()}})}   // fichiers absents : on se rabat sur une musique synthétisée
 function startMusic(){if(MUS.started||!AC)return;MUS.started=true;SEQ.next=AC.currentTime+.15;SEQ.timer=setInterval(sched,25);applyMode(true);if(STY[P.style].stems)startStems(STY[P.style]);
  N.mus.gain.setTargetAtTime(MUS.on?MV:0,AC.currentTime,1.2);const h=$("mhint");if(h)h.hidden=true}
 function applyMode(now){if(!AC)return;const M=mixOf(STI,MUS.scene),t=AC.currentTime,tc=MUS.scene=="reveal"?.15:.5;
@@ -648,7 +652,7 @@ function setAudioBtns(){$("bm").classList.toggle("off",!MUS.on);$("bs").classLis
 function toast(t){const e=$("toast");e.textContent=t;e.classList.remove("show");void e.offsetWidth;e.classList.add("show")}
 $("bm").onclick=()=>{MUS.on=!MUS.on;store.set("mus",MUS.on);setAudioBtns();ac();startMusic();if(N.mus)N.mus.gain.setTargetAtTime(MUS.on?MV:0,AC.currentTime,.3);$("mhint").hidden=true};
 $("bs").onclick=()=>{MUS.sfx=!MUS.sfx;store.set("sfx",MUS.sfx);setAudioBtns();ac();if(N.sfx)N.sfx.gain.setTargetAtTime(MUS.sfx?.9:0,AC.currentTime,.05);SFX.tock()};
-$("bst").onclick=()=>{setStyle(STI+1);setAudioBtns();ac();startMusic();const S=STY[STI];toast(`Musique ${STI+1}/${STY.length} : ${S.name}${S.desc?" · "+S.desc:" (la version d'avant)"}`)};
+$("bst").onclick=()=>{store.set("styleChosen",true);setStyle(STI+1);setAudioBtns();ac();startMusic();const S=STY[STI];toast(`Musique ${STI+1}/${STY.length} : ${S.name}${S.desc?" · "+S.desc:" (la version d'avant)"}`)};
 setAudioBtns();
 function unlock(){const a=ac();if(!a)return;if(a.state=="running")startMusic();else a.resume().then(startMusic).catch(()=>{})}
 ["pointerdown","keydown","touchend"].forEach(ev=>addEventListener(ev,unlock,{capture:true}));
