@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contrôles de la base</title>
+<style>
+:root{color-scheme:dark;--bg:#141225;--card:#1e1b36;--ink:#f1eefc;--mut:#a9a3c9;--ac:#f6c945;--ok:#3ec46d;--ko:#e5383b;--or:#f08a2a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:20px max(16px,4vw) 60px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:34px 0 6px}p.mut,.mut{color:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.kpi{background:var(--card);border-radius:10px;padding:12px 14px}.kpi b{display:block;font-size:26px;color:var(--ac)}.kpi span{color:var(--mut);font-size:13px}
+.scroll{overflow-x:auto;background:var(--card);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 10px;text-align:left;border-bottom:1px solid #ffffff12;white-space:nowrap}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--card)}td.t{white-space:normal;min-width:180px}td.n,th.n{text-align:right}
+.bar{display:inline-block;vertical-align:middle;margin-right:6px;height:8px;background:#ffffff14;border-radius:4px;width:56px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:12px;background:#ffffff18}.tag.ko{background:#e5383b33;color:#ff9a9a}.tag.or{background:#f08a2a33;color:#ffc48a}
+select{font:inherit;background:var(--card);color:var(--ink);border:1px solid #ffffff30;border-radius:8px;padding:6px 10px;min-height:40px}
+a{color:#8fd3ff}
+</style></head><body><main>
+<h1>Contrôles de la base</h1>
+<p class="mut" id="sub">Chargement du rapport…</p>
+<div class="kpis" id="kpis"></div>
+<label class="mut">Console : <select id="cons"><option value="">toutes</option></select></label>
+<h2>Fullsets PAL</h2>
+<p class="mut">Objectif : une cote pour chaque jeu physique sorti en Europe (listes de référence No-Intro / Redump). Un jeu sans annonce est recherché tous les 3 jours, puis chaque semaine, sans jamais abandonner. Un jeu déjà vu à qui il manque un prix (complet, ou cartouche seule pour le rétro) est recherché chaque semaine. Dès qu'il a 3 annonces françaises dans la même zone de prix (pour le complet et pour la cartouche seule), sa cote est solide : il est mis de côté et revérifié une fois par mois. PS4, Xbox One, Switch et Wii U n'ont pas de liste de référence : un de leurs jeux jamais trouvé après 3 essais est sans doute uniquement numérique.</p>
+<div class="scroll"><table id="cov"></table></div>
+<h2>Les plus durs à trouver</h2>
+<p class="mut">Jeux de la liste PAL cherchés au moins 3 fois (avec un intitulé différent à chaque fois) sans aucune annonce sur eBay.fr. On continue à les chercher chaque semaine.</p>
+<div class="scroll"><table id="aside"></table></div>
+<h2>Cotes fragiles</h2>
+<p class="mut">Jeux à 30 € ou plus dont la cote ne repose que sur <b>une seule annonce</b> (ou plus aucune aujourd'hui). La collecte les revérifie automatiquement en Belgique et en Allemagne.</p>
+<div class="scroll"><table id="frag"></table></div>
+<h2>Jeux connus jamais trouvés</h2>
+<p class="mut">Jeux populaires jamais vus en vente sur eBay.fr. Causes possibles : titre français différent (la collecte l'essaie désormais tout seul), version uniquement numérique, ou jeu jamais sorti en boîte en Europe.</p>
+<div class="scroll"><table id="miss"></table></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),eur=v=>Math.round(v).toLocaleString("fr-FR")+" €",nf=v=>Number(v).toLocaleString("fr-FR");
+let R=null,names={};
+function draw(){const c=$("cons").value,f=x=>!c||x.c==c;
+ const cov=R.coverage.filter(f),tot=k=>cov.reduce((a,x)=>a+x[k],0);
+ const fsT=tot("fs"),fsS=tot("fs_seen");
+ $("kpis").innerHTML=[["Jeux physiques PAL",nf(fsT)],["Déjà vus en vente",nf(fsS)],["Fullsets complétés",(fsT?Math.round(1000*fsS/fsT)/10:0).toLocaleString("fr-FR")+" %"],["Jamais encore cherchés",nf(tot("fs_new"))],["Encore sans annonce",nf(tot("fs_hunt"))],["Prix complet ou loose manquant",nf(tot("noprice"))],["Cotes solides",nf(tot("solid"))],["Avec une cote FR",nf(tot("priced"))]].map(([l,v])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("cov").innerHTML="<tr><th>Console</th><th class=n>Fullset</th><th class=n>Vus en vente</th><th>Complété</th><th class=n>Sans annonce</th><th class=n>Jamais cherchés</th><th class=n>Numériques ?</th><th class=n>Prix manquant</th><th class=n>Cote solide</th></tr>"+cov.map(x=>{const p=x.fs?Math.round(100*x.fs_seen/x.fs):0;return`<tr><td>${esc(x.n)}${x.ref?"":' <span class="tag">sans liste</span>'}</td><td class=n>${nf(x.fs)}</td><td class=n>${nf(x.fs_seen)}</td><td><div class=bar><i style="width:${p}%"></i></div> ${p} %</td><td class=n>${nf(x.fs_hunt)}</td><td class=n>${nf(x.fs_new)}</td><td class=n>${x.ref?"—":nf(x.fs_dig)}</td><td class=n>${nf(x.noprice)}</td><td class=n>${nf(x.solid)}</td></tr>`}).join("");
+ const as=(R.aside||[]).filter(f);$("aside").innerHTML="<tr><th>Console</th><th>Jeu</th><th>Autre intitulé essayé</th><th>Dernier essai</th></tr>"+(as.map(x=>`<tr><td>${esc(names[x.c]||x.c)}</td><td class=t>${esc(x.t)}${x.ref?' <span class="tag">liste PAL</span>':""}</td><td class=t>${esc(x.pal||"—")}</td><td>${esc(x.d||"")}</td></tr>`).join("")||"<tr><td colspan=4 class=mut>Aucun pour l'instant.</td></tr>");
+ const fr=R.fragile.filter(f);$("frag").innerHTML="<tr><th>Console</th><th>Jeu</th><th class=n>Cote</th><th>Annonces</th><th>Vu le</th><th>Annonce</th></tr>"+(fr.map(x=>`<tr><td>${esc(names[x.c]||x.c)}</td><td class=t>${esc(x.t)}</td><td class=n>${eur(x.p)}</td><td>${x.n?'<span class="tag or">1 seule</span>':'<span class="tag ko">plus en vente</span>'}</td><td>${esc(x.d||"")}</td><td>${x.u&&/^https:\/\//.test(x.u)?`<a href="${esc(x.u)}" target="_blank" rel="noopener">voir</a>`:"—"}</td></tr>`).join("")||"<tr><td colspan=6 class=mut>Aucune cote fragile.</td></tr>");
+ const ms=R.missing.filter(f);$("miss").innerHTML="<tr><th>Console</th><th>Jeu</th><th>Titre français connu</th><th class=n>Notoriété</th><th class=n>Essais</th><th>Remarque</th></tr>"+(ms.map(x=>`<tr><td>${esc(names[x.c]||x.c)}</td><td class=t>${esc(x.t)}</td><td class=t>${esc(x.fr||"—")}</td><td class=n>${nf(x.fame)}</td><td class=n>${nf(x.k||1)}</td><td>${x.num?'<span class="tag">réédition numérique probable</span>':""}</td></tr>`).join("")||"<tr><td colspan=6 class=mut>Rien à signaler.</td></tr>")}
+fetch("data/report.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{R=j;R.coverage.forEach(x=>names[x.c]=x.n);
+ $("sub").textContent=`Rapport du ${j.date} · ${nf(j.aside_total||0)} jeux durs à trouver · ${nf(j.fragile_total)} cotes fragiles · ${nf(j.missing_total)} jeux connus jamais trouvés`;
+ $("cons").innerHTML='<option value="">toutes</option>'+R.coverage.map(x=>`<option value="${esc(x.c)}">${esc(x.n)}</option>`).join("");$("cons").onchange=draw;draw()})
+ .catch(()=>{$("sub").textContent="Le rapport n'existe pas encore : il sera créé lors de la prochaine collecte automatique."});
+}
+</script>
+</body></html>
